@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>GARI 80 - XAUUSD 5M</title><style>body{background:#0a0a0a;color:#fff;font-family:Arial;margin:0;padding:10px}.card{background:#111;border:1px solid #333;border-radius:12px;padding:12px;margin-bottom:10px}.price{font-size:30px;font-weight:900;text-align:center;color:#ffd700}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.box{background:#1a1a1a;padding:10px;border-radius:8px;text-align:center}.box span{font-size:11px;color:#aaa}.box b{font-size:14px}.big{font-size:24px;font-weight:900;text-align:center;padding:14px;border-radius:12px;margin-bottom:10px}button{width:100%;padding:12px;background:#ffd700;border:none;border-radius:10px;font-weight:900;color:#000}</style></head><body>
+<div class="card"><div style="text-align:center;font-size:12px;color:#aaa">XAU / USD - GOLD - 5M - GARI 80 🇮🇩</div><div class="price" id="harga">Loading...</div><div style="text-align:center;font-size:12px" id="jam">--:--:--</div><div style="text-align:center;font-size:11px;color:#ffcc00;margin-top:6px" id="debug">Cek jalur...</div>
+<div class="grid"><div class="box"><span>GARIS ATAS</span><br><b id="up" style="color:#2196f3">-</b></div><div class="box"><span>GARIS BAWAH</span><br><b id="low" style="color:#ff5252">-</b></div><div class="box"><span>POSISI LSMA</span><br><b id="posisi">-</b></div><div class="box"><span>MANTUL?</span><br><b id="mantul">-</b></div></div></div>
+<div class="big" id="sinyalBig" style="background:#333">MENUNGGU...</div><div style="text-align:center;font-size:12px;color:#aaa;margin-bottom:10px" id="alasan">-</div>
+<div class="card"><div style="font-size:12px;margin-bottom:8px">📈 CHART TRADINGVIEW - XAUUSD - 5M</div><div class="tradingview-widget-container" style="height:380px"><div id="tv"></div><script src="https://s3.tradingview.com/tv.js"></script><script>new TradingView.widget({"width":"100%","height":380,"symbol":"OANDA:XAUUSD","interval":"5","timezone":"Asia/Jakarta","theme":"dark","style":"1","locale":"id","toolbar_bg":"#000","enable_publishing":false,"hide_top_toolbar":false,"save_image":false,"container_id":"tv","studies":["STD;Linear_Regression_Channel"]});</script></div></div>
+<div class="card"><h3>🎯 SESI LONDON 14-17 WIB - 5M - GOLD</h3><div id="sesiBox">Loading...</div></div>
+<button onclick="location.reload()">🔄 REFRESH</button>
+<script>
+let closes=[],lows=[],highs=[];
+function setD(t){document.getElementById('debug').innerText=t;}
+async function ambilData(){
+  setD('Coba 1: Yahoo XAUUSD...');
+  try{
+    let r=await fetch('https://query1.finance.yahoo.com/v8/finance/chart/XAUUSD=X?interval=5m&range=1d');
+    let d=await r.json();let res=d.chart.result[0];let q=res.indicators.quote[0];
+    if(q.close&&q.close.length>10){setD('✅ TEMBUS via Yahoo Finance');closes=q.close.filter(x=>x);lows=q.low.filter(x=>x);highs=q.high.filter(x=>x);hitung();return;}
+  }catch(e){setD('Gagal 1, coba 2...');}
+  setD('Coba 2: Yahoo Gold Futures GC=F...');
+  try{
+    let r=await fetch('https://query2.finance.yahoo.com/v8/finance/chart/GC=F?interval=5m&range=1d');
+    let d=await r.json();let res=d.chart.result[0];let q=res.indicators.quote[0];
+    if(q.close&&q.close.length>10){setD('✅ TEMBUS via GC=F');closes=q.close.filter(x=>x);lows=q.low.filter(x=>x);highs=q.high.filter(x=>x);hitung();return;}
+  }catch(e){}
+  setD('Coba 3: Gold-API Harga Live...');
+  try{let r=await fetch('https://api.gold-api.com/price/XAU');let d=await r.json();if(d.price){document.getElementById('harga').innerText='$'+d.price.toFixed(2);document.getElementById('alasan').innerText='Kline Yahoo ke-block, harga live jalan. Baca manual dari chart bawah.';setD('✅ Harga Live via Gold-API');}}catch(e){setD('❌ SEMUA KE-BLOCK - Coba VPN / WiFi');document.getElementById('harga').innerText='API KE-BLOCK';}
+}
+function hitung(){
+  let price=closes[closes.length-1];let n=closes.slice(-100),len=n.length,sx=0,sy=0,sxy=0,sxx=0;
+  for(let i=0;i<len;i++){sx+=i;sy+=n[i];sxy+=i*n[i];sxx+=i*i;}
+  let slope=(len*sxy-sx*sy)/(len*sxx-sx*sx),inter=(sy-slope*sx)/len,val=inter+slope*(len-1);
+  let dev=0;for(let i=0;i<len;i++){let p=inter+slope*i;dev+=(n[i]-p)*(n[i]-p);}dev=Math.sqrt(dev/len);
+  let upper=val+dev*2,lower=val-dev*2;let lsmaDiBawah=price>val,lsmaDiAtas=price<val;
+  let kenaB=false,kenaA=false;for(let i=1;i<=3;i++){if(lows[lows.length-i]<=lower*1.0005)kenaB=true;if(highs[highs.length-i]>=upper*0.9995)kenaA=true;}
+  let mantulB=kenaB&&price>lower,mantulA=kenaA&&price<upper;
+  document.getElementById('harga').innerText='$'+price.toFixed(2);document.getElementById('harga').style.color=lsmaDiBawah?'#00e676':'#ff1744';
+  document.getElementById('up').innerText='$'+upper.toFixed(2);document.getElementById('low').innerText='$'+lower.toFixed(2);
+  document.getElementById('posisi').innerText=lsmaDiBawah?'LSMA DI BAWAH':'LSMA DI ATAS';
+  document.getElementById('mantul').innerText=mantulB?'MANTUL BAWAH':mantulA?'MANTUL ATAS':'BELUM MANTUL';
+  let s='',c='',bg='',al='';
+  if(mantulB&&lsmaDiBawah){s='🟢 BUY STRONG';c='#00e676';bg='#003300';al='Mantul BAWAH (5M) + LSMA di BAWAH = BUY VALID';}
+  else if(mantulA&&lsmaDiAtas){s='🔴 SELL STRONG';c='#ff1744';bg='#330000';al='Mantul ATAS (5M) + LSMA di ATAS = SELL VALID';}
+  else if(mantulB&&lsmaDiAtas){s='🟡 SIDEWAYS';c='#ffcc00';bg='#333300';al='Mantul BAWAH tapi LSMA DI ATAS = JANGAN BUY';}
+  else if(mantulA&&lsmaDiBawah){s='🟡 SIDEWAYS';c='#ffcc00';bg='#333300';al='Mantul ATAS tapi LSMA DI BAWAH = JANGAN SELL';}
+  else{s='⏳ WAIT - BELUM MANTUL';c='#fff';bg='#222';al='Tunggu candle 5M nyentuh ATAS / BAWAH dulu';}
+  let big=document.getElementById('sinyalBig');big.innerText=s;big.style.color=c;big.style.background=bg;
+  document.getElementById('alasan').innerText=al;
+  document.getElementById('sesiBox').innerHTML='<b style="color:'+c+'">'+s+'</b><br>ENTRY $'+price.toFixed(2)+' | SL $'+(s.includes('BUY')?(lower-2).toFixed(2):s.includes('SELL')?(upper+2).toFixed(2):'-')+' | TP $'+(s.includes('BUY')?upper.toFixed(2):s.includes('SELL')?lower.toFixed(2):'-');
+}
+setInterval(()=>{document.getElementById('jam').innerText=new Date().toLocaleTimeString('id-ID')+' WIB';},1000);
+ambilData();setInterval(ambilData,15000);
+</script></body></html>
