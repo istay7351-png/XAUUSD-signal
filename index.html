@@ -8,23 +8,17 @@
 <script>
 let closes=[],lows=[],highs=[];
 function setD(t){document.getElementById('debug').innerText=t;}
-async function getYahoo(url){
-  let r=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(url));
-  let d=await r.json();let res=d.chart.result[0];let q=res.indicators.quote[0];
-  return {c:q.close.filter(x=>x),l:q.low.filter(x=>x),h:q.high.filter(x=>x)};
-}
 async function getSpot(){
   try{let r=await fetch('https://api.gold-api.com/price/XAU');let d=await r.json();return d.price;}catch(e){return 0;}
 }
 async function ambilData(){
   let spot=await getSpot();
-  setD('Coba 1: Yahoo XAUUSD via Proxy...');
-  try{let o=await getYahoo('https://query1.finance.yahoo.com/v8/finance/chart/XAUUSD=X?interval=5m&range=1d');if(o.c.length>10){setD('✅ TEMBUS via XAUUSD Spot');closes=o.c;lows=o.l;highs=o.h;hitung();return;}}catch(e){}
-  setD('Coba 2: GC=F + Kalibrasi Spot...');
-  try{let o=await getYahoo('https://query1.finance.yahoo.com/v8/finance/chart/GC=F?interval=5m&range=1d');if(o.c.length>10){
-    let lastGC=o.c[o.c.length-1];let offset=(spot>0)?(lastGC-spot):23;
-    closes=o.c.map(x=>x-offset);lows=o.l.map(x=>x-offset);highs=o.h.map(x=>x-offset);
-    setD('✅ TEMBUS via GC=F dikalibrasi ke Spot (-$'+offset.toFixed(2)+')');hitung();return;}}catch(e){}
+  setD('Coba 1: Binance XAUUSDT...');
+  try{let r=await fetch('https://fapi.binance.com/fapi/v1/klines?symbol=XAUUSDT&interval=5m&limit=100');let d=await r.json();if(d&&d.length>30){closes=d.map(x=>+x[4]);lows=d.map(x=>+x[3]);highs=d.map(x=>+x[2]);if(spot>0){let off=closes[closes.length-1]-spot;closes=closes.map(x=>x-off);lows=lows.map(x=>x-off);highs=highs.map(x=>x-off)}setD('✅ TEMBUS via Binance XAUUSDT - ALMA ON');hitung();return;}}catch(e){}
+  setD('Coba 2: Binance PAXG...');
+  try{let r=await fetch('https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=5m&limit=100');let d=await r.json();if(d&&d.length>30){closes=d.map(x=>+x[4]);lows=d.map(x=>+x[3]);highs=d.map(x=>+x[2]);if(spot>0){let off=closes[closes.length-1]-spot;closes=closes.map(x=>x-off);lows=lows.map(x=>x-off);highs=highs.map(x=>x-off)}setD('✅ TEMBUS via Binance PAXG - ALMA ON');hitung();return;}}catch(e){}
+  setD('Coba 3: Yahoo XAUUSD...');
+  try{let r=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent('https://query1.finance.yahoo.com/v8/finance/chart/XAUUSD=X?interval=5m&range=1d'));let d=await r.json();let res=d.chart.result[0];let q=res.indicators.quote[0];closes=q.close.filter(x=>x);lows=q.low.filter(x=>x);highs=q.high.filter(x=>x);if(closes.length>10){setD('✅ TEMBUS via Yahoo');hitung();return;}}catch(e){}
   if(spot>0){document.getElementById('harga').innerText='$'+spot.toFixed(2);document.getElementById('alasan').innerText='Kline ke-block, harga live jalan. Baca manual dari chart bawah.';setD('✅ Harga Live via Gold-API');}
   else{setD('❌ SEMUA KE-BLOCK - Coba VPN / WiFi');}
 }
